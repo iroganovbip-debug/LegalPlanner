@@ -1,0 +1,30 @@
+name: Daily Backup LegalPlanner
+
+on:
+  schedule:
+    # 00:00 UTC = 03:00 по Москве, каждый день
+    - cron: '0 0 * * *'
+  workflow_dispatch: # ручной запуск кнопкой
+
+jobs:
+  trigger-backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call backup function
+        run: |
+          RESPONSE=$(curl -s -w "\nHTTP_CODE:%{http_code}" \
+            -X POST \
+            "https://functions.yandexcloud.net/d4eit18e52dedr7fbk41" \
+            -H "Content-Type: application/json" \
+            -H "X-Backup-Token: ${{ secrets.BACKUP_TOKEN }}" \
+            -d '{}')
+          
+          echo "Ответ функции:"
+          echo "$RESPONSE"
+          
+          if echo "$RESPONSE" | grep -q "HTTP_CODE:200"; then
+            echo "✅ Бэкап создан успешно"
+          else
+            echo "❌ Ошибка при создании бэкапа"
+            exit 1
+          fi
